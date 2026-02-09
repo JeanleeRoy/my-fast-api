@@ -1,11 +1,28 @@
 from enum import Enum
-from pydantic import BaseModel
+from typing import Any
+from fastapi.responses import RedirectResponse
+from pydantic import BaseModel, EmailStr, HttpUrl
 from fastapi import FastAPI
+
 
 class ModelName(str, Enum):
     alexnet = "alexnet"
     resnet = "resnet"
     lenet = "lenet"
+
+
+class BaseUser(BaseModel):
+    username: str
+    email: EmailStr
+    full_name: str | None = None
+
+class UserIn(BaseUser):
+    password: str
+
+
+class Image(BaseModel):
+    url: HttpUrl
+    name: str
 
 class Item(BaseModel):
     name: str
@@ -13,12 +30,24 @@ class Item(BaseModel):
     price: float
     tax: float | None = None
 
+class Offer(BaseModel):
+    name: str
+    description: str | None = None
+    price: float
+    items: list[Item]
+
+
 app = FastAPI()
 
 
 @app.get("/")
 async def root():
     return {"message": "Hello World"}
+
+
+@app.post("/user/")
+async def create_user(user: UserIn) -> BaseUser:
+    return user
 
 
 @app.get("/items/{item_id}")
@@ -38,7 +67,7 @@ async def get_model(model_name: ModelName):
 
 
 @app.post("/items/")
-async def create_item(item: Item):
+async def create_item(item: Item) -> Item:
     item_dic = item.model_dump()
     if item.tax:
         price_with_tax = item.price + item.tax
@@ -52,3 +81,13 @@ async def update_item(item_id: int, item: Item, q: str | None = None):
     if q:
         result.update({"q": q})
     return result
+
+
+@app.post("/offers/")
+async def create_offer(offer: Offer):
+    return offer
+
+
+@app.get("/teleport")
+async def get_teleport() -> RedirectResponse:
+    return RedirectResponse(url="https://www.youtube.com/watch?v=dQw4w9WgXcQ")
